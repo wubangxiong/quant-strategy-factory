@@ -1389,32 +1389,48 @@ async function genStrategyAI(){
   const closes=d.map(x=>x.c);
   const hi=Math.max.apply(null,d.map(x=>x.h)),lo=Math.min.apply(null,d.map(x=>x.l));
   const r1=(closes[closes.length-1]/closes[0]-1)*100;
-  const info='最近'+d.length+'日 最高'+hi.toFixed(2)+' 最低'+lo.toFixed(2)+' 区间涨跌'+r1.toFixed(1)+'% | 近5日收盘['+closes.slice(-5).map(x=>x.toFixed(2)).join(',')+'] | 近20日收盘['+closes.slice(-20).map(x=>x.toFixed(2)).join(',')+']';
+  const r5=(closes[closes.length-1]/closes[closes.length-6]-1)*100;
+  const ma20=closes.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const vol=(()=>{const rs=[];for(let i=1;i<closes.length;i++)rs.push(closes[i]/closes[i-1]-1);const m=rs.reduce((a,b)=>a+b,0)/rs.length;return Math.sqrt(rs.reduce((a,b)=>a+(b-m)*(b-m),0)/rs.length)*100})();
+  const info='最近'+d.length+'日 最高'+hi.toFixed(2)+' 最低'+lo.toFixed(2)+' 区间涨跌'+r1.toFixed(1)+'% | 近5日'+r5.toFixed(1)+'% | 收盘'+closes[closes.length-1].toFixed(2)+' vs MA20 '+ma20.toFixed(2)+' | 日波动率'+vol.toFixed(2)+'% | 近5日收盘['+closes.slice(-5).map(x=>x.toFixed(2)).join(',')+']';
+  const CAT=STRATS.map(s=>({id:s.id,name:s.zh,params:s.prm.map(p=>[p[0],p[1],p[2]])}));
+  const recent=RANDS.filter(r=>r.ai&&r.strategyId).slice(-5).map(r=>r.strategyId);
   const btn=document.getElementById('kAi'),oldTxt=btn.textContent;
   btn.textContent='⏳ AI 分析中...';btn.disabled=true;btn.style.opacity=.6;
-  log('🤖 调用 DeepSeek 生成策略 · '+(REAL?'真实数据 '+maskCode(REAL.symbol):'模拟数据')+' · 最近120根摘要');
+  log('🤖 调用 DeepSeek 选型 · '+(REAL?'真实数据 '+maskCode(REAL.symbol):'模拟数据')+' · 12类策略库 · 最近120根摘要');
   try{
+    const prompt='你是A股量化策略研究员。根据市场状态，从给定策略库中挑选最合适的一类并给出参数，不要总是选双均线，应按行情在趋势/摆动/突破/均值回归/量价之间切换。\n'+
+      '策略库(JSON)：'+JSON.stringify(CAT)+'\n'+
+      '要求：strategy 必须取库中 id；vals 数组长度与 params 一致且落在区间内；sl 止损 2-10；tp 止盈 5-30；name 10字内；logic 25字内。\n'+
+      '只返回纯JSON，不要markdown：{"strategy":"rsi","name":"策略名","logic":"一句话逻辑","vals":[14,30,70],"sl":5,"tp":12}\n'+
+      '最近已用过(尽量避开)：'+(recent.join(',')||'无')+'\n'+
+      '市场摘要：'+info;
     const r=await fetch('https://api.deepseek.com/v1/chat/completions',{method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+dsKey},
-      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:'你是量化策略研究员。基于给定A股日线数据，生成一个简单可执行的双均线趋势策略，返回纯JSON（不要markdown代码块）：{"name":"策略名(10字内)","logic":"一句话逻辑(20字内)","params":{"maFast":短均线周期整数(3-10),"maSlow":长均线周期整数(20-60),"sl":止损百分比(2-10),"tp":止盈百分比(5-30)}}。要求maFast<maSlow。数据：'+info}],temperature:.4,max_tokens:1024})});
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:prompt}],temperature:.8,max_tokens:1024})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();
     const cs=j.choices[0].message.content.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
-    const res=JSON.parse(cs);
-    const P=res.params||{};
-    const fa=Math.max(2,Math.min(10,+P.maFast||5));
-    let slw=Math.max(3,Math.min(60,+P.maSlow||20));
-    if(fa>=slw)slw=fa+5;
-    const R={id:'ai',en:'AI GEN',zh:String(res.name||'AI双均线').slice(0,10),group:'AI',icon:'AI',
-      prm:[['快线周期',3,10,fa,1],['慢线周期',20,60,slw,1]],
-      desc:String(res.logic||'AI 生成的双均线趋势策略').slice(0,40),intro:String(res.logic||'AI 生成的双均线趋势策略').slice(0,60),
-      make:function(v){const f=ema(CLS,v[0]),s=ema(CLS,v[1]);return function(i){if(f[i]==null||s[i]==null)return 0;return f[i]>s[i]?1:(f[i]<s[i]?-1:0)}},
-      vals:[fa,slw],sl:+Math.max(1,Math.min(15,+P.sl||5)),tp:+Math.max(3,Math.min(40,+P.tp||12)),
-      isRand:true,tag:'AI-'+String(RANDS.length+1).padStart(2,'0'),ai:true};
+    const m=cs.match(/\{[\s\S]*\}/);
+    const res=JSON.parse(m?m[0]:cs);
+    const lib=STRATS.find(s=>s.id===String(res.strategy||''))||STRATS.find(s=>s.zh===res.strategy);
+    if(!lib)throw new Error('AI 返回了未知策略类型：'+(res.strategy||'空'));
+    const vals=lib.prm.map((p,i)=>{
+      let v=Array.isArray(res.vals)?+res.vals[i]:p[3];
+      if(!isFinite(v))v=p[3];
+      v=Math.max(p[1],Math.min(p[2],v));
+      return p[4]>=1?Math.round(v):+v.toFixed(2)
+    });
+    if(lib.id==='macross'&&vals[0]>=vals[1])vals[1]=Math.min(lib.prm[1][2],vals[0]+10);
+    const nm=String(res.name||lib.zh).slice(0,12);
+    const logic=String(res.logic||lib.desc).slice(0,50);
+    const R=Object.assign(newInst(lib),{en:'AI·'+lib.en,zh:nm,group:'AI',icon:'AI',desc:logic,intro:logic,
+      vals:vals,sl:+Math.max(1,Math.min(15,+res.sl||5)),tp:+Math.max(3,Math.min(40,+res.tp||12)),
+      isRand:true,ai:true,strategyId:lib.id,tag:'AI-'+String(RANDS.length+1).padStart(2,'0')});
     RANDS.push(R);
     CUR=Object.assign({},R,{vals:R.vals.slice()});
     renderGroups();renderCards();
-    log('✓ AI 策略已生成 · '+R.zh+' · MA '+R.vals.join('/')+' · 止损'+R.sl+'% 止盈'+R.tp+'% · 已加入策略库');
+    log('✓ AI 策略已生成 · '+R.zh+' · ['+lib.zh+'] 参数 '+R.vals.join('/')+' · 止损'+R.sl+'% 止盈'+R.tp+'% · 已加入策略库');
     const infoEl=document.getElementById('kInfo');if(infoEl)infoEl.textContent=kInfoTxt();
     runBacktest()
   }catch(e){
