@@ -263,7 +263,7 @@ function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
   setInterval(addCandle,120);setInterval(()=>{gInst.setOption({series:[{data:[{value:Math.round(40+Math.abs(Math.sin(count*.03))*45)}]}]})},400);
   setInterval(addLog,110)}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
-addEventListener('resize',()=>{tickInst&&tickInst.resize();gInst&&gInst.resize()});
+addEventListener('resize',()=>{tInst&&tInst.resize();gInst&&gInst.resize()});
 </script>
 </body>
 </html>

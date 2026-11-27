@@ -296,7 +296,7 @@ function initMq(){const arr=['NVDA +2.4%','BTC 65,200','TSLA -1.1%','黄金 +0.8
 function initAll(){setTimeout(()=>dispatchEvent(new Event('resize')),200);
   initTick();initSig();initGauge();initMq(); setInterval(addTick,60);setInterval(updSig,130);setInterval(addLog,90)}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='evtInput')runEvent()});
-addEventListener('resize',()=>{tickInst&&tickInst.resize();gInst&&gInst.resize()});
+addEventListener('resize',()=>{tInst&&tInst.resize();gInst&&gInst.resize()});
 </script>
 </body>
 </html>
