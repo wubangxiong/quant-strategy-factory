@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>雨夜赛博 | NEON RAIN QUANT — 策略工厂与回测引擎</title>
-<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="assets/echarts.min.js"></script>
 <link id="fontLink" href="https://fonts.loli.net/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
@@ -1194,7 +1194,7 @@ function renderCards(){
   const list=RANDS.concat([COMBO],STRATS.filter(s=>CURG==='全部'||s.group===CURG));
   /* 按回测收益率从高到低排序：收益越高越靠上 */
   list.map(s=>({s,rr:btOne(s.vals?s:newInst(s),getOpts())}))
-    .sort((a,b)=>b.rr.totRet-a.rr.totRet)
+    .sort((a,b)=>(b.s.ai?1:0)-(a.s.ai?1:0)||b.rr.totRet-a.rr.totRet)
     .forEach(({s,rr})=>{
     const star=starsOf(rr);
     const isCur=s.vals?(CUR&&CUR.tag===s.tag):(CUR&&CUR.id===s.id&&!CUR.isRand);
