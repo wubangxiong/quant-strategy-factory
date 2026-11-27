@@ -116,12 +116,15 @@ header::after{content:'';position:absolute;top:0;left:-40%;width:35%;height:1px;
 .strat-card .s-rand{position:absolute;top:8px;right:10px;font-size:9px;color:var(--dim);font-family:var(--fontH)}
 /* ---------- 参数面板 ---------- */
 #paramPanel{grid-column:3;grid-row:2;display:none;flex-direction:column}
-.param-row{padding:8px 14px}
-.param-row label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);letter-spacing:1px;margin-bottom:4px}
-.param-row label b{color:var(--cyan);font-family:var(--fontH)}
-.param-row input[type=range]{width:100%;-webkit-appearance:none;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--purple));outline:none}
-.param-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--cyan);box-shadow:0 0 10px var(--cyan);cursor:pointer}
-.param-row input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.param-row{padding:7px 14px;display:flex;align-items:center;gap:10px}
+.param-row label{flex:1;font-size:11px;color:var(--text2);letter-spacing:1px;display:flex;flex-direction:column;gap:2px}
+.param-row label i{font-style:normal;font-size:9px;color:var(--dim);font-family:var(--fontH);letter-spacing:1px}
+.param-row input[type=number]{width:96px;background:rgba(0,0,0,.35);border:1px solid var(--border);color:var(--text);font-size:12px;padding:6px 8px;border-radius:6px;outline:none;font-family:var(--fontH);text-align:right;transition:border-color .25s,box-shadow .25s}
+.param-row input[type=number]:focus{border-color:var(--cyan);box-shadow:0 0 12px rgba(var(--cyan-rgb),.3)}
+.param-row input.pnum-ro{color:var(--gold);border-color:rgba(var(--gold-rgb),.35);cursor:default}
+.param-sec{padding:10px 14px 4px;font-family:var(--fontH);font-size:9px;letter-spacing:2px;color:var(--cyan);border-top:1px solid rgba(255,255,255,.05);margin-top:4px}
+.param-sec:first-child{border-top:none;margin-top:0}
+.param-hint{padding:8px 14px 0;font-size:10px;line-height:1.7;color:var(--dim)}
 .btn-row{display:flex;gap:8px;padding:8px 14px 12px;flex:none}
 .btn{flex:1;font-family:var(--fontH);font-size:11px;letter-spacing:1px;padding:9px 0;border-radius:8px;cursor:pointer;border:1px solid;transition:all .25s;text-align:center}
 .btn-cyan{background:linear-gradient(135deg,rgba(var(--cyan-rgb),.2),rgba(var(--cyan-rgb),.05));color:var(--cyan);border-color:rgba(var(--cyan-rgb),.4)}
@@ -393,7 +396,7 @@ body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
     <div class="strat-tabs" id="stratTabs"></div>
     <div class="strat-cards" id="stratCards"></div>
     <div class="btn-row">
-      <div class="btn btn-pink" onclick="genRandom()">⚡ 随机生成策略</div>
+      <div class="btn btn-pink" onclick="genRandom()">⚡ 批量孵化 10 个策略</div>
       <div class="btn btn-cyan" onclick="runBacktest()">▶ 开始回测</div>
       <div class="btn btn-gold" onclick="showParam()">🎚 参数调优</div>
     </div>
@@ -402,6 +405,7 @@ body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
   <!-- 参数面板 -->
   <div class="panel" id="paramPanel">
     <div class="ph"><span class="dot gold"></span>参数调优 · PARAM TUNER<span class="tag" onclick="backToStrat()">◀ 返回</span></div>
+    <div class="param-hint">自定义参数：直接输入数值（超出范围会自动钳制），赔率 R = 止盈 ÷ 止损 自动联动，点「应用参数并回测」生效。</div>
     <div id="paramRows" style="flex:1;overflow-y:auto"></div>
     <div class="preset-row">
       <span class="preset-label">一键预设</span>
@@ -422,9 +426,9 @@ body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
   <div class="help-box">
     <h2>⚙ 使用说明 · 策略工厂 v2.0</h2>
     <h3>01 · 策略工厂</h3>
-    <p>内置 <b>12 个经典策略</b>：双均线金叉、MACD、RSI、布林带、唐奇安通道、动量、均值回归、KDJ、量价齐升、VWAP、海龟、网格。点击卡片即可选中。<b>「随机生成策略」</b>按钮会从参数空间随机组合出全新策略实例，模拟 AI 策略孵化。</p>
+    <p>内置 <b>12 个经典策略</b>：双均线金叉、MACD、RSI、布林带、唐奇安通道、动量、均值回归、KDJ、量价齐升、VWAP、海龟、网格。点击卡片即可选中。<b>「批量孵化 10 个策略」</b>按钮一次从参数空间随机组合出 10 个全新策略实例，自动回测排名并选中最优的一个。</p>
     <h3>02 · 参数调优</h3>
-    <p>「参数调优」面板提供参数滑块（周期、阈值、止损、止盈），拖动后点击「应用参数并回测」即可观察参数变化对收益的影响，寻找最优参数组合。</p>
+    <p>「参数调优」面板采用<b>自定义数值输入</b>：策略参数按各自取值范围直接填写（超范围自动钳制），风控区填写止损 / 止盈，<b>赔率 R = 止盈 ÷ 止损</b> 自动联动。点击「应用参数并回测」即可观察参数变化对收益的影响，也可用下方「一键预设」或「网格寻优」。</p>
     <h3>03 · 回测引擎</h3>
     <p>回测使用 <b>种子化合成行情</b>（1200 根日K，含趋势段 / 震荡段 / 波动聚集 / 跳空），模拟真实市场结构。撮合包含<b>手续费（万2.5）、滑点（万2）</b>，支持止损止盈。输出 8 项核心指标与 6 张分析图。</p>
     <h3>04 · 指标说明</h3>
@@ -1216,20 +1220,32 @@ function selectCard(s){
   log('◉ 选择策略 ['+CUR.en+'] '+CUR.zh+' · 参数 '+CUR.vals.join('/')+' · 止损 '+CUR.sl+'%');
   runBacktest()
 }
+const BATCH=10;
 function genRandom(){
-  const lib=STRATS[Math.floor(Math.random()*STRATS.length)];
-  const R=newInst(lib);
-  R.vals=lib.prm.map(p=>{
-    const span=p[2]-p[1];
-    return +(p[1]+span*(0.05+Math.random()*0.9)).toFixed(p[4]>=1?0:2)
-  });
-  R.sl=+(1+Math.random()*8).toFixed(1);
-  R.tp=+(3+Math.random()*15).toFixed(1);
-  R.isRand=true;R.tag='R-'+String(RANDS.length+1).padStart(2,'0');
-  RANDS.push(R);
-  CUR=Object.assign({},R,{vals:R.vals.slice()});
+  const opts=getOpts(),made=[];
+  for(let k=0;k<BATCH;k++){
+    const lib=STRATS[Math.floor(Math.random()*STRATS.length)];
+    const R=newInst(lib);
+    R.vals=lib.prm.map(p=>{
+      const span=p[2]-p[1];
+      return +(p[1]+span*(0.05+Math.random()*0.9)).toFixed(p[4]>=1?0:2)
+    });
+    R.sl=+(1+Math.random()*8).toFixed(1);
+    R.tp=+(3+Math.random()*15).toFixed(1);
+    R.isRand=true;R.tag='R-'+String(RANDS.length+1).padStart(2,'0');
+    RANDS.push(R);made.push(R)
+  }
+  /* 批量回测并按收益率排名，自动选中最优的一个 */
+  made.forEach(R=>{R.rr=btOne(R,opts)});
+  made.sort((a,b)=>b.rr.totRet-a.rr.totRet);
+  const best=made[0];
+  CUR=Object.assign({},best,{vals:best.vals.slice()});
+  delete CUR.rr;
   renderGroups();renderCards();
-  log('⚡ 随机孵化策略 '+R.tag+' · '+R.en+' · 参数 '+R.vals.join('/')+' · 止损 '+R.sl+'% 止盈 '+R.tp+'%');
+  log('⚡ 批量孵化 '+BATCH+' 个策略 · 随机池共 '+RANDS.length+' 个');
+  made.slice(0,3).forEach((R,i)=>log('   TOP'+(i+1)+' '+R.tag+' '+R.en+' · 收益 '+fmtPct(R.rr.totRet)+' · 参数 '+R.vals.join('/')+' · 止损 '+R.sl+'% 止盈 '+R.tp+'%'));
+  log('◉ 已选中最优策略 '+best.tag+'，可继续「参数调优」微调');
+  made.forEach(R=>{delete R.rr});
   runBacktest()
 }
 function renderStars(n){return n>0?'★'.repeat(n)+'☆'.repeat(5-n):'☆☆☆☆☆'}
@@ -1447,28 +1463,45 @@ async function genStrategyAI(){
 function showParam(){
   if(!CUR){log('! 请先选择一个策略');return}
   const box=document.getElementById('paramRows');box.innerHTML='';
-  const add=(label,val,min,max,step)=>{
+  const sec=(t)=>{const h=document.createElement('div');h.className='param-sec';h.textContent=t;box.appendChild(h)};
+  const add=(label,val,min,max,step,id)=>{
     const r=document.createElement('div');r.className='param-row';
-    r.innerHTML='<label><span>'+label+'</span><b>'+val+'</b></label>'+
-      '<input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">';
-    const inp=r.querySelector('input'),lb=r.querySelector('b');
-    inp.oninput=()=>{lb.textContent=inp.value};
-    box.appendChild(r);return inp
+    r.innerHTML='<label><span>'+label+'</span><i>'+min+' ~ '+max+'</i></label>'+
+      '<input class="pnum" id="'+id+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'">';
+    box.appendChild(r);return r.querySelector('input')
   };
-  const ins=[];
-  CUR.prm.forEach((p,i)=>{ins.push(add(p[0],CUR.vals[i],p[1],p[2],p[4]))});
-  ins.push(add('止损 %',CUR.sl,0,20,.5));
-  ins.push(add('止盈 %',CUR.tp,0,40,1));
+  sec('策略参数 · '+CUR.en);
+  CUR.prm.forEach((p,i)=>{add(p[0],CUR.vals[i],p[1],p[2],p[4],'pnum_'+i)});
+  sec('风控参数');
+  add('止损 %',CUR.sl,0,20,.5,'pnum_sl');
+  add('止盈 %',CUR.tp,0,40,1,'pnum_tp');
+  const rr=add('赔率 R（止盈 ÷ 止损）',CUR.sl>0?(CUR.tp/CUR.sl).toFixed(2):'--',0,20,.01,'pnum_rr');
+  rr.readOnly=true;rr.classList.add('pnum-ro');
+  /* 与豆包项目一致：止损/止盈变动时自动重算赔率 */
+  const el=id=>document.getElementById(id);
+  const syncRr=()=>{
+    const sl=+el('pnum_sl').value||0,tp=+el('pnum_tp').value||0;
+    el('pnum_rr').value=sl>0?(tp/sl).toFixed(2):'--'
+  };
+  el('pnum_sl').oninput=syncRr;el('pnum_tp').oninput=syncRr;
   document.getElementById('stratPanel').style.display='none';
   document.getElementById('paramPanel').style.display='flex'
 }
 function applyParams(){
-  const box=document.getElementById('paramRows'),ins=box.querySelectorAll('input[type=range]');
-  CUR.prm.forEach((p,i)=>{CUR.vals[i]=+ins[i].value});
-  const n=CUR.prm.length;
-  CUR.sl=+ins[n].value;CUR.tp=+ins[n+1].value;
+  if(!CUR){backToStrat();return}
+  const read=(id,min,max,def)=>{
+    const inp=document.getElementById(id);
+    let v=+inp.value;
+    if(!isFinite(v))v=def;
+    v=Math.min(max,Math.max(min,v));
+    inp.value=v;return v
+  };
+  CUR.prm.forEach((p,i)=>{CUR.vals[i]=read('pnum_'+i,p[1],p[2],CUR.vals[i])});
+  CUR.sl=read('pnum_sl',0,20,CUR.sl);
+  CUR.tp=read('pnum_tp',0,40,CUR.tp);
   backToStrat();
-  log('🎚 参数已应用 · '+CUR.vals.join('/')+' · 止损 '+CUR.sl+'% / 止盈 '+CUR.tp+'%');
+  log('🎚 自定义参数已应用 · '+CUR.vals.join('/')+' · 止损 '+CUR.sl+'% / 止盈 '+CUR.tp+'% / 赔率 '+(CUR.sl>0?(CUR.tp/CUR.sl).toFixed(2):'--'));
+  renderCards();
   runBacktest()
 }
 function backToStrat(){
@@ -1611,13 +1644,12 @@ function renderMonte(r){
   log('🎲 蒙特卡洛 · P5 '+p5.toFixed(2)+'x / P50 '+p50.toFixed(2)+'x / P95 '+p95.toFixed(2)+'x')
 }
 function applyPreset(kind){
-  if(!CUR)return;
+  if(!CUR){log('! 请先选择一个策略');return}
   const P={steady:{sl:3,tp:8},balance:{sl:5,tp:12},aggressive:{sl:8,tp:25}}[kind];
   showParam();
-  const box=document.getElementById('paramRows'),ins=box.querySelectorAll('input[type=range]');
-  const n=CUR.prm.length;
-  ins[n].value=CUR.sl=P.sl;ins[n+1].value=CUR.tp=P.tp;
-  ins[n].dispatchEvent(new Event('input'));ins[n+1].dispatchEvent(new Event('input'));
+  const sl=document.getElementById('pnum_sl'),tp=document.getElementById('pnum_tp');
+  sl.value=P.sl;tp.value=P.tp;
+  sl.dispatchEvent(new Event('input'));
   log('🛡 应用预设「'+(kind==='steady'?'稳健防守':kind==='balance'?'攻守平衡':'激进出击')+'」止损 '+P.sl+'% / 止盈 '+P.tp+'%');
   applyParams()
 }
