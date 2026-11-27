@@ -328,7 +328,7 @@ body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
     <div class="panel" id="klinePanel">
       <div class="ph"><span class="dot pink"></span>日K线演练 · DAILY K-LINE<span class="tag" id="kTag" style="cursor:default;font-size:10px">数据源 —</span><span class="tag" id="kCount"></span><button class="k-play" id="kPlay" onclick="toggleKAnim()" title="播放/暂停行情走动">⏸ 暂停</button></div>
       <div class="opt-row">
-        <div class="opt">标的<input id="kCode" value="******" data-v="600036" maxlength="6" style="width:70px" inputmode="numeric"></div>
+        <div class="opt">标的<input id="kCode" value="600036" data-v="600036" inputmode="numeric" autocomplete="off" spellcheck="false" style="width:70px" title="输入6位A股代码；聚焦时显示数字，失焦自动打码"></div>
         <button class="btn btn-cyan" style="flex:none;padding:5px 14px" onclick="loadKline()">载入</button>
         <button class="btn btn-gold" id="kAi" style="flex:none;padding:5px 14px" onclick="genStrategyAI()">🤖 AI生成策略</button>
       </div>
@@ -347,7 +347,7 @@ body::before{content:'';position:fixed;inset:0;z-index:1;pointer-events:none;
       <div class="opt">手续费‰<input type="number" id="optFee" value="0.25" step="0.05"></div>
       <div class="opt">滑点‰<input type="number" id="optSlip" value="0.2" step="0.05"></div>
       <div class="opt">数据源<select id="optSrc" onchange="onSrcChange()"><option value="real" selected>真实A股</option><option value="sim">合成模拟</option></select></div>
-      <div class="opt">标的<input id="optCode" value="******" data-v="600036" style="width:78px" maxlength="6" inputmode="numeric"></div>
+      <div class="opt">标的<input id="optCode" value="600036" data-v="600036" inputmode="numeric" autocomplete="off" spellcheck="false" style="width:78px" title="输入6位A股代码；聚焦时显示数字，失焦自动打码"></div>
       <div class="opt">行情种子<select id="optSeed"><option value="42">暗夜 · 42</option><option value="7">霓虹 · 7</option><option value="2026">赛博 · 2026</option><option value="1">都市 · 1</option></select></div>
       <div class="opt">数据量<select id="optLen"><option value="600">600 根</option><option value="1200" selected>1200 根</option><option value="2400">2400 根</option></select></div>
       <div class="opt">市场<select id="optMarket"><option>美股模拟</option><option>A股模拟</option><option>加密模拟</option></select></div>
@@ -1082,7 +1082,7 @@ function renderCharts(S,r){
   /* 3) K线买卖点（最近200根）+ 成交量副图 */
   const kd=[],xc=[],xs=[],vd=[],vdIdx=[];
   for(let i=start;i<N;i++){kd.push([+bars[i].o.toFixed(2),+bars[i].c.toFixed(2),+bars[i].l.toFixed(2),+bars[i].h.toFixed(2)]);
-    vd.push({value:+VOL[i].toFixed(0),itemStyle:{color:bars[i].c>=bars[i].o?'rgba(0,255,157,.45)':'rgba('+COL.redRgb+',.45)'}})}
+    vd.push({value:+VOL[i].toFixed(0),itemStyle:{color:bars[i].c>=bars[i].o?'rgba('+COL.redRgb+',.45)':'rgba('+COL.greenRgb+',.45)'}})}
   for(const t of r.trades){if(t.ei>=start)xc.push({coord:[t.ei-start,+bars[t.ei].l.toFixed(2)],symbol:'triangle',symbolSize:11,symbolRotate:0,itemStyle:{color:COL.green,borderColor:'#fff'}});if(t.xi>=start)xs.push({coord:[t.xi-start,+bars[t.xi].h.toFixed(2)],symbol:'triangle',symbolRotate:180,symbolSize:11,itemStyle:{color:COL.red,borderColor:'#fff'}})}
   const ma5=sma(CLS.slice(start),5),ma20=sma(CLS.slice(start),20);
   getCh('cTrades').setOption(Object.assign({},CM,{
@@ -1097,7 +1097,7 @@ function renderCharts(S,r){
     axisPointer:{link:[{xAxisIndex:'all'}]},
     tooltip:{trigger:'axis',axisPointer:{type:'cross'},backgroundColor:'rgba('+COL.bgRgb+',.92)',borderColor:'rgba('+COL.cyanRgb+',.3)',textStyle:{color:COL.text,fontSize:11}},
     series:[
-      {name:'K线',type:'candlestick',data:kd,itemStyle:{color:COL.green,color0:COL.red,borderColor:COL.green,borderColor0:COL.red}},
+      {name:'K线',type:'candlestick',data:kd,itemStyle:{color:COL.red,color0:COL.green,borderColor:COL.red,borderColor0:COL.green}},
       {name:'MA5',type:'line',data:ma5,symbol:'none',smooth:true,lineStyle:{width:1,color:COL.gold}},
       {name:'MA20',type:'line',data:ma20,symbol:'none',smooth:true,lineStyle:{width:1,color:COL.blue}},
       {name:'买入',type:'scatter',data:[],xAxisIndex:0,yAxisIndex:0,markPoint:{data:xc,symbolSize:12,label:{show:false}}},
@@ -1257,15 +1257,38 @@ function renderStars(n){return n>0?'★'.repeat(n)+'☆'.repeat(5-n):'☆☆☆�
 function getDS(){return window.getDSKey?window.getDSKey():''}  /* 用户本地 API Key，由 assets/gate.js 管理 */
 let kInst=null;                                    /* 日K线图实例 */
 function maskCode(c){return c?'****':'--'}         /* 标的脱敏显示 */
-function initMasked(inp){                          /* 输入框掩码：显示星号，真实值存 dataset.v */
-  const real=inp.dataset.v||inp.value;
-  inp.dataset.v=real;
-  inp.value='*'.repeat(Math.min(real.length||6,6));
-  inp.addEventListener('input',()=>{
-    const raw=inp.value.replace(/[^\d]/g,'').slice(0,6);
-    inp.dataset.v=raw;
-    inp.value=raw?'*'.repeat(raw.length):''
+function initMasked(inp){                          /* 代码输入：聚焦时显示数字便于核对，失焦后星号脱敏；真实值存 dataset.v */
+  const digits=()=>(inp.dataset.v||'').replace(/\D/g,'').slice(0,6);
+  const paint=show=>{
+    const d=digits();
+    inp.value=show?d:'*'.repeat(d.length);
+    try{inp.setSelectionRange(inp.value.length,inp.value.length)}catch(e){}
+  };
+  inp.removeAttribute('maxlength');
+  if(!inp.dataset.v)inp.dataset.v=digits();
+  paint(false);
+  const isAll=()=>inp.selectionStart===0&&inp.selectionEnd===inp.value.length;
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Backspace'||e.key==='Delete'){
+      e.preventDefault();
+      inp.dataset.v=isAll()?'':digits().slice(0,-1);
+      paint(true);return
+    }
+    if(/^\d$/.test(e.key)&&!e.ctrlKey&&!e.metaKey){
+      e.preventDefault();
+      const d=isAll()?'':digits();
+      if(d.length<6){inp.dataset.v=d+e.key;paint(true)}
+      return
+    }
+    if(e.key==='Enter'||e.key==='Tab'||e.key.indexOf('Arrow')===0||e.key==='Home'||e.key==='End')return;
+    if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)e.preventDefault()
   });
+  inp.addEventListener('input',()=>{               /* 兼容粘贴/自动化填入 */
+    const raw=inp.value.replace(/\D/g,'').slice(0,6);
+    inp.dataset.v=raw;paint(true)
+  });
+  inp.addEventListener('focus',()=>paint(true));
+  inp.addEventListener('blur',()=>paint(false));
   return inp
 }
 function setKTag(t){
@@ -1299,7 +1322,7 @@ function initKline(){
     tooltip:{trigger:'axis',axisPointer:{type:'cross'},backgroundColor:'rgba('+COL.bgRgb+',.92)',borderColor:'rgba('+COL.cyanRgb+',.3)',textStyle:{color:COL.text,fontSize:11}},
     legend:{data:['K线','MA5','MA20'],textStyle:{color:COL.text2,fontSize:9},top:0,right:8},
     series:[
-      {name:'K线',type:'candlestick',data:[],itemStyle:{color:COL.green,color0:COL.red,borderColor:COL.green,borderColor0:COL.red}},
+      {name:'K线',type:'candlestick',data:[],itemStyle:{color:COL.red,color0:COL.green,borderColor:COL.red,borderColor0:COL.green}},
       {name:'MA5',type:'line',data:[],smooth:true,symbol:'none',lineStyle:{color:COL.gold,width:1.2}},
       {name:'MA20',type:'line',data:[],smooth:true,symbol:'none',lineStyle:{color:COL.blue,width:1.2}},
       {name:'量',type:'bar',xAxisIndex:1,yAxisIndex:1,data:[],barWidth:'70%',itemStyle:{color:()=> 'rgba('+COL.cyanRgb+',.35)'}}
@@ -1346,7 +1369,7 @@ function renderKline(){
   const dates=bars.map((b,i)=>b.date||barDate(i));
   const kd=[],vd=[],xc=[],xs=[];
   for(let i=0;i<N;i++){kd.push([+bars[i].o.toFixed(2),+bars[i].c.toFixed(2),+bars[i].l.toFixed(2),+bars[i].h.toFixed(2)]);
-    vd.push({value:+VOL[i].toFixed(0),itemStyle:{color:bars[i].c>=bars[i].o?'rgba(0,255,157,.5)':'rgba('+COL.redRgb+',.5)'}})}
+    vd.push({value:+VOL[i].toFixed(0),itemStyle:{color:bars[i].c>=bars[i].o?'rgba('+COL.redRgb+',.5)':'rgba('+COL.greenRgb+',.5)'}})}
   const ma5=sma(CLS,5),ma20=sma(CLS,20);
   if(LAST&&LAST.trades)for(const t of LAST.trades){
     if(t.ei>=0&&t.ei<N)xc.push({coord:[dates[t.ei],+bars[t.ei].l.toFixed(2)],symbol:'triangle',symbolSize:11,itemStyle:{color:COL.green,borderColor:'#fff'}});
