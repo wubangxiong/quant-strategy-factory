@@ -35,7 +35,7 @@ python -m http.server 8000
 
 1. 打开 <https://platform.deepseek.com> 注册并创建 API Key（格式 `sk-...`）
 2. 回到页面，把 Key 粘贴到输入框，点击「保存并进入」
-3. 进入后会弹出作者 QQ 交流群与 QQ 号，可按需复制
+3. 进入后会弹出微信二维码，可扫码交流；右下角「📈 专业机构」随时可再次打开
 
 > Key 只保存在你本机浏览器（localStorage），不会上传到任何服务器。
 > 之后可通过页面右上角「🔑 API」或右下角「🔑 API」重新配置。
@@ -68,7 +68,8 @@ python -m http.server 8000
 ├── index.html            # 主应用：策略工厂（11 款皮肤）
 ├── gallery.html          # 皮肤馆：10 款大屏入口
 ├── assets/
-│   └── gate.js           # 统一启动门禁 + QQ 交流群弹窗
+│   ├── gate.js           # 统一启动门禁 + 微信二维码弹窗
+│   └── wechat-qr.png     # 微信二维码
 ├── dashboards/
 │   ├── 01_neon.html      # 霓虹赛博
 │   ├── 02_holo.html      # 全息深空
@@ -102,8 +103,8 @@ python -m http.server 8000
 
 ## 七、联系作者
 
-- QQ 交流群：`436722844`
-- QQ：`207442662`
+- 微信：扫码（见网页内「📈 专业机构」弹窗）
+- 二维码文件：`assets/wechat-qr.png`
 
 ## 八、免责声明
 
